@@ -1,0 +1,14 @@
+{
+  "functions": {
+    "api/app.js": { "includeFiles": "api/_core/**", "maxDuration": 15 },
+    "api/pass.js": { "includeFiles": "api/_core/lock.json", "maxDuration": 15 }
+  },
+  "redirects": [
+    { "source": "/api/_core/:path*", "destination": "/", "permanent": false },
+    { "source": "/api/_build/:path*", "destination": "/", "permanent": false },
+    { "source": "/api/_lock.js", "destination": "/", "permanent": false }
+  ],
+  "headers": [
+    { "source": "/", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+  ]
+}

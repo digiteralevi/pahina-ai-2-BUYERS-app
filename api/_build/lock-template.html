@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0c0916">
+<title>__NAME__</title>
+<style>
+  *{box-sizing:border-box}html,body{margin:0;min-height:100%}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#f5f3ff;background:radial-gradient(1000px 600px at 15% 8%,rgba(167,139,250,.3),transparent 60%),radial-gradient(800px 600px at 90% 95%,rgba(197,164,109,.18),transparent 60%),linear-gradient(150deg,#0e0719,#1d0e35 55%,#0f0820);min-height:100svh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .pl{width:100%;max-width:420px}
+  .pl-brand{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:22px}
+  .pl-mark{width:42px;height:42px;border-radius:14px;padding:1.5px;background:linear-gradient(135deg,#c4b5fd,#7c3aed,#c5a46d)}
+  .pl-mark span{display:grid;place-items:center;width:100%;height:100%;border-radius:12.5px;background:#170c2a;font-weight:700;color:#ddd6fe}
+  .pl-name{font-weight:650;font-size:17px;letter-spacing:-.01em}.pl-by{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.45);margin-top:3px}
+  .pl-box{border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:26px;background:linear-gradient(180deg,rgba(32,20,54,.9),rgba(18,11,32,.9));box-shadow:0 40px 120px -30px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.06)}
+  h1{font-size:21px;margin:4px 0 6px;letter-spacing:-.01em}.pl-sub{font-size:13px;line-height:1.55;color:rgba(255,255,255,.6);margin:0 0 18px}
+  .pl-eyebrow{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:#c5a46d}
+  input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#fff;font:500 14px ui-monospace,SFMono-Regular,Menlo,monospace;outline:none}
+  input:focus{border-color:rgba(167,139,250,.7);box-shadow:0 0 0 4px rgba(167,139,250,.12)}
+  button{width:100%;margin-top:12px;padding:13px;border:0;border-radius:12px;font-weight:650;font-size:14px;color:#120822;background:linear-gradient(135deg,#c4b5fd,#a78bfa 45%,#d6b77f);cursor:pointer}
+  button:disabled{opacity:.6;cursor:wait}
+  .pl-msg{min-height:18px;margin-top:10px;font-size:12.5px;color:rgba(255,255,255,.55)}.pl-err{color:#fda4af}
+  .pl-load{display:none;text-align:center;padding:18px 0}.loading .pl-form{display:none}.loading .pl-load{display:block}
+  .pl-spin{width:30px;height:30px;margin:0 auto 12px;border-radius:50%;border:2px solid rgba(255,255,255,.15);border-top-color:#c4b5fd;animation:s .8s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+  .pl-or{display:flex;align-items:center;gap:10px;margin:18px 0 12px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.42)}.pl-or:before,.pl-or:after{content:"";flex:1;height:1px;background:rgba(255,255,255,.1)}
+  .pl-ghost{background:transparent;color:#ddd6fe;border:1px solid rgba(196,181,253,.35)}
+  #pl-wsl{font-family:inherit;font-size:13px}
+  .pl-foot{margin-top:18px;text-align:center;font-size:11px;line-height:1.6;color:rgba(255,255,255,.38)}.pl-foot a{color:#ddd6fe}
+</style>
+</head>
+<body data-build="__BUILD__">
+<main class="pl" id="pl">
+  <div class="pl-brand"><div class="pl-mark"><span>P</span></div><div><div class="pl-name">__NAME__</div><div class="pl-by">by Digitera Levi</div></div></div>
+  <div class="pl-box" id="pl-box">
+    <div class="pl-form">
+      <div class="pl-eyebrow">Licensed app</div>
+      <h1>Unlock your app</h1>
+      <p class="pl-sub" id="pl-sub">Paste the license key from your purchase email. You only do this once on each device.</p>
+      <input id="pl-key" placeholder="__PH__" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-label="License key">
+      <button id="pl-go" type="button">Unlock</button>
+      <div class="pl-msg" id="pl-msg"></div>
+      <div class="pl-ws" id="pl-ws" hidden>
+        <div class="pl-or"><span>Team member or client?</span></div>
+        <input id="pl-wsl" placeholder="Paste the link your owner sent you" autocomplete="off" spellcheck="false" aria-label="Workspace link">
+        <button id="pl-wsgo" type="button" class="pl-ghost">Open with my link</button>
+      </div>
+    </div>
+    <div class="pl-load"><div class="pl-spin"></div><div class="pl-msg" id="pl-load-msg">Opening your app…</div></div>
+  </div>
+  <p class="pl-foot">Licensed software. © <span id="pl-y">2026</span> Digitera Levi. All rights reserved.<br>Copying, sharing or reselling this app is not allowed. <a href="https://www.messenger.com/t/118441451362301" target="_blank" rel="noopener">Need help?</a></p>
+</main>
+<script>
+(function () {
+  var CFG = __CONFIG__;
+  var STORE = 'pahina_lock_' + CFG.app;
+  var box = document.getElementById('pl-box'), input = document.getElementById('pl-key'), btn = document.getElementById('pl-go'),
+      msg = document.getElementById('pl-msg'), lmsg = document.getElementById('pl-load-msg'), sub = document.getElementById('pl-sub');
+  try { document.getElementById('pl-y').textContent = new Date().getFullYear(); } catch (e) {}
+  function say(t, err) { msg.className = 'pl-msg' + (err ? ' pl-err' : ''); msg.textContent = t || ''; }
+  function loading(on, t) { box.classList.toggle('loading', !!on); if (t) lmsg.textContent = t; btn.disabled = !!on; }
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  function seed(key) { // let the app's own license check know the server already approved this key
+    (CFG.seed || []).forEach(function (pair) { set(pair[0], pair[1].split('__KEY__').join(String(key).replace(/["\\]/g, '')).split('__NOW__').join(String(Date.now()))); });
+  }
+  function write(html, info) {
+    if (info.key || info.client) seed(info.key || '');
+    window.PAHINA_LOCK = info; // the app reads this: the server already checked the key or pass
+    try { sessionStorage.setItem('pahina_lock_info', JSON.stringify(info)); } catch (e) {}
+    document.open(); document.write(html.replace('<head>', '<head><script>window.PAHINA_LOCK=' + JSON.stringify(info).replace(/</g, '\\u003c') + ';<\/script>')); document.close();
+  }
+  var REASONS = { invalid_key: 'That license key was not found. Please check for typos.', revoked: 'This license key has been deactivated. Please contact support.', missing_key: 'Please paste your license key.', wrong_product: 'This key is for a different Pahina product.', invalid_pass: 'This client link is not valid anymore. Ask for a new link.', invalid_link: 'That link could not be read. Ask your owner to send it again.', not_installed: 'This workspace is not set up yet. Ask your owner to finish the setup in Pahina Connect.' };
+
+  // 1) Public customer pages (booking, order, chat, invitation) never need a key.
+  function isPublic() {
+    if (!CFG.hasPublic) return false;
+    var h = location.hash || '';
+    for (var i = 0; i < CFG.publicHash.length; i++) if (h.indexOf(CFG.publicHash[i]) === 0) return true;
+    try { var q = new URLSearchParams(location.search); for (var j = 0; j < CFG.publicParams.length; j++) if (q.get(CFG.publicParams[j])) return true; } catch (e) {}
+    return false;
+  }
+  async function openPublic() {
+    loading(true, 'Loading…');
+    try { var r = await fetch('/api/public?v=' + document.body.getAttribute('data-build')); if (r.ok) return write(await r.text(), { public: true }); } catch (e) {}
+    loading(false); say('Could not load this page. Check your internet connection and refresh.', true);
+  }
+
+  // 2) Licensed owners (key) and their clients (pass).
+  async function openApp(cred, auto) {
+    if (!cred || (!cred.k && !cred.p && !cred.w)) { say(REASONS.missing_key, true); return; }
+    say(''); loading(true, cred.w ? 'Loading…' : 'Checking your license…');
+    var r;
+    try { r = await fetch('/api/app?' + (cred.k ? 'k=' + encodeURIComponent(cred.k) : cred.p ? 'p=' + encodeURIComponent(cred.p) : 'w=' + encodeURIComponent(cred.w)) + (CFG.page ? '&page=' + CFG.page : '') + '&v=' + document.body.getAttribute('data-build'), { credentials: 'same-origin' }); }
+    catch (e) { loading(false); say('Could not reach the server. Check your internet connection, then tap Unlock again.', true); return; }
+    if (r.status === 200) {
+      set(STORE, JSON.stringify(cred));
+      lmsg.textContent = cred.w ? 'Loading…' : 'Opening your app…';
+      return write(await r.text(), cred.k ? { key: cred.k } : cred.p ? { pass: cred.p, client: true } : { workspace: true });
+    }
+    var d = {}; try { d = await r.json(); } catch (e) {}
+    loading(false);
+    if (r.status === 503) { say('The license server is busy right now. Please wait a moment, then tap Unlock again.', true); return; }
+    if (d.reason === 'revoked' || d.reason === 'invalid_key' || d.reason === 'invalid_pass' || d.reason === 'invalid_link' || d.reason === 'not_installed') del(STORE);
+    if (cred.k) input.value = cred.k;
+    say(REASONS[d.reason] || 'This license key is not valid.', true);
+  }
+
+  // Workspace links (Supabase-based apps): team members and clients open the app with the owner's link.
+  var WS = CFG.workspace || null;
+  function b64e(t) { return btoa(unescape(encodeURIComponent(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function b64d(t) { return decodeURIComponent(escape(atob(String(t).replace(/-/g, '+').replace(/_/g, '/')))); }
+  function wsNorm(j) {
+    if (!j || typeof j !== 'object') return null;
+    if (j.url && (j.anonKey || j.key)) j = { mode: 'supabase', supabase: j };
+    var m = j.mode || (j.supabase ? 'supabase' : j.firebase ? 'firebase' : j.sheet ? 'sheet' : '');
+    if (m === 'supabase' && j.supabase && j.supabase.url) return { mode: m, supabase: { url: j.supabase.url, anonKey: j.supabase.anonKey || j.supabase.key } };
+    if (m === 'firebase' && j.firebase && j.firebase.projectId) return { mode: m, firebase: { projectId: j.firebase.projectId, apiKey: j.firebase.apiKey } };
+    if (m === 'sheet' && j.sheet && j.sheet.url) return { mode: m, sheet: { url: j.sheet.url } };
+    return null;
+  }
+  function wsRaw(text) { var m = String(text || '').match(new RegExp('[?&#]' + WS.param + '=([A-Za-z0-9_-]+)')); if (!m) return null; try { return JSON.parse(b64d(m[1])); } catch (e) { return null; } }
+  function wsFromLink(text) { return WS ? wsNorm(wsRaw(text)) : null; }
+  function wsCred(c) { return { w: b64e(JSON.stringify(c)) }; }
+  if (WS) {
+    document.getElementById('pl-ws').hidden = false;
+    document.getElementById('pl-wsgo').addEventListener('click', function () {
+      var c = wsFromLink(document.getElementById('pl-wsl').value);
+      if (!c) { say(REASONS.invalid_link, true); return; }
+      var raw = wsRaw(document.getElementById('pl-wsl').value);
+      if (WS.store) set(WS.store, JSON.stringify(WS.storeWhole ? raw : (c.supabase || c)));
+      openApp(wsCred(c));
+    });
+  }
+
+  btn.addEventListener('click', function () { openApp({ k: input.value.trim() }); });
+  input.addEventListener('keydown', function (e) { if (e.key === 'Enter') openApp({ k: input.value.trim() }); });
+
+  if (isPublic()) return openPublic();
+
+  // Magic link ?key= / ?license= / #key= and client link ?pass=. Removed from the address bar right away.
+  var q = new URLSearchParams(location.search), k = q.get('key') || q.get('license') || q.get('k') || '', p = q.get('pass') || '';
+  if (!k && /key=/.test(location.hash)) { try { k = new URLSearchParams(location.hash.slice(1)).get('key') || ''; } catch (e) {} }
+  if (k || p) {
+    ['key', 'license', 'k', 'pass'].forEach(function (n) { q.delete(n); });
+    var qs = q.toString();
+    history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + (/key=/.test(location.hash) ? '' : location.hash));
+  }
+  if (k) return openApp({ k: k }, true);
+  if (p) return openApp({ p: p }, true);
+  var linkCfg = wsFromLink(location.search);
+  var saved = null; try { saved = JSON.parse(get(STORE) || 'null'); } catch (e) {}
+  if (saved && saved.k) return openApp(saved, true);
+  if (linkCfg) return openApp(wsCred(linkCfg), true); // the app reads the same link after it opens
+  if (saved && (saved.p || saved.w)) return openApp(saved, true);
+  // Keys saved by the old version of this app (one-time move)
+  for (var i = 0; i < CFG.caches.length; i++) {
+    var raw = get(CFG.caches[i]); if (!raw) continue;
+    var old = raw; try { var j = JSON.parse(raw); old = (j && (j.key || j.k || j.license)) || (typeof j === 'string' ? j : ''); } catch (e) {}
+    if (old && /^FC-/i.test(old)) return openApp({ k: old }, true);
+  }
+  if (WS && WS.store) { try { var sc = wsNorm(JSON.parse(get(WS.store) || 'null')); if (sc) return openApp(wsCred(sc), true); } catch (e) {} }
+  if (CFG.help) sub.textContent = CFG.help;
+})();
+</script>
+</body>
+</html>

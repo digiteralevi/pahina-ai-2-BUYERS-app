@@ -1,0 +1,10 @@
+{
+  "app": "ai",
+  "name": "Pahina AI",
+  "allow": "",
+  "caches": [],
+  "pages": { "setup.html": "setup" },
+  "openFiles": ["guide.html"],
+  "workspace": { "param": "c", "modes": { "supabase": ["rpc:default_bot_id", "bots"] } },
+  "help": "Owners: paste your Pahina license key, or open Pahina AI from your Pahina Connect link. Team members: paste the link your owner sent you below."
+}

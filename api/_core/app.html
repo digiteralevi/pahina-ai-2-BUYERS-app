@@ -2296,6 +2296,169 @@ document.querySelectorAll('a[href="setup.html"]').forEach(function (a) { a.href 
   let n = 0; (function wait() { const a = wrap(), b = mountAdmin(); if ((a && b) || ++n > 80) return; setTimeout(wait, 250); })();
 })();
 </script>
+<style id="vl-css">
+/* ===== Value section (Dec 11, 2026): "How this helps you" + "What's included" + samples, before the prices ===== */
+.hero-qs{margin-top:22px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.hero-qs p{margin:0;font-size:13px;font-weight:600;color:var(--text-faint)}
+.hero-qs div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:640px}
+.hero-qs button{min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);background:color-mix(in srgb,var(--surface,#fff) 55%,transparent);color:var(--text);font:600 14px/1.2 inherit;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:background .2s,border-color .2s,transform .2s}
+.hero-qs button:hover{background:var(--accent-tint);border-color:var(--accent);transform:translateY(-1px)}
+.vl{width:100%;box-sizing:border-box;max-width:1140px;margin:0 auto;padding:clamp(34px,5vw,64px) clamp(18px,3vw,32px) 8px;text-align:left}
+.vl h2{font-family:var(--sans-display,inherit);font-size:clamp(26px,3.4vw,36px);line-height:1.12;margin:0 0 8px;color:var(--text);text-wrap:balance}
+.vl .vl-sub{margin:0 0 22px;color:var(--text-soft);font-size:16px;line-height:1.55;max-width:720px}
+.vl-why{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px}
+.vl-card{padding:20px;border-radius:20px;background:color-mix(in srgb,var(--surface,#fff) 62%,transparent);border:1px solid color-mix(in srgb,var(--text) 12%,transparent);box-shadow:inset 0 1px 0 var(--glass-shine,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.vl-card b{display:flex;gap:10px;align-items:flex-start;font-size:16.5px;line-height:1.3;color:var(--text);margin-bottom:6px}
+.vl-card b i{flex:none;width:28px;height:28px;border-radius:9px;background:var(--accent-tint);color:var(--accent);display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:800}
+.vl-card p{margin:0;color:var(--text-soft);font-size:14.5px;line-height:1.55}
+.vl-inc{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px 18px}
+.vl-inc li{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.5;color:var(--text);padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--surface,#fff) 45%,transparent);border:1px solid color-mix(in srgb,var(--text) 9%,transparent)}
+.vl-inc li svg{flex:none;width:18px;height:18px;margin-top:2px;stroke:var(--accent);fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.vl-btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.vl-btns a,.vl-btns button{min-height:44px;display:inline-flex;align-items:center;padding:12px 20px;border-radius:999px;font:700 15px/1.2 inherit;text-decoration:none;cursor:pointer;border:1px solid transparent}
+.vl-btns .pri{background:var(--accent);color:var(--on-accent,#fff)}
+.vl-btns .sec{background:transparent;color:var(--text);border-color:color-mix(in srgb,var(--text) 22%,transparent)}
+.vl-offers .shelf{margin-top:6px}
+@media(max-width:600px){.vl-card{padding:16px}.hero-qs button{font-size:13.5px}}
+</style>
+<script id="vl-js">
+/* ===== VALUE SECTION (Dec 11, 2026) =====
+   Visitors who opened the bot often left without asking. This adds, below the first screen: tap-to-ask questions,
+   "How this helps you" cards, "What's included", a samples button, and (optional) moves the product/price cards
+   below the value so people understand the offer before they see the price.
+   Settings live in "configs" (keys vlHeroQs, vlWhyTitle, vlWhy, vlIncTitle, vlInc, vlSampleLabel, vlSampleUrl,
+   vlOffersBelow, vlOffersTitle). Bots without these settings look the same as before, plus the tap-to-ask questions. */
+(function () {
+  'use strict';
+  const E = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+  const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  function cfg() { return window.configData || {}; }
+  function tl() { return cfg().lang === 'tl'; }
+  function lines(v, max) { return String(v || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean).slice(0, max); }
+  function link(u) { u = String(u || '').trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u.replace(/^\/+/, ''); return /^https:\/\//i.test(u) ? u : ''; }
+  function ask(q) { if (typeof openChat === 'function') openChat(); setTimeout(function () { if (typeof sendQuickReply === 'function') sendQuickReply(String(q).slice(0, 300)); }, 120); }
+
+  function render() {
+    const view = document.getElementById('storefront-view'); if (!view) return;
+    const c = cfg();
+    const hero = view.querySelector('main.stage.hero'), inner = view.querySelector('.hero-inner'), shelf = document.getElementById('product-shelf');
+    // put the product shelf back in the hero first (it may have been moved on an earlier render), then clear old parts
+    if (shelf && inner && shelf.parentNode !== inner) { const assure = inner.querySelector('.assure'); inner.insertBefore(shelf, assure || null); }
+    ['vl-why', 'vl-inc', 'vl-offers', 'hero-qs'].forEach(function (id) { const n = document.getElementById(id); if (n) n.remove(); });
+
+    // 1) tap-to-ask questions on the first screen
+    if (c.vlHeroQs !== '0' && inner && typeof quickQs === 'function') {
+      const qs = quickQs();
+      if (qs.length) {
+        const box = document.createElement('div'); box.id = 'hero-qs'; box.className = 'hero-qs';
+        box.innerHTML = '<p>' + (tl() ? 'O i-tap ang tanong mo:' : 'Or tap a question:') + '</p><div></div>';
+        const row = box.querySelector('div');
+        qs.forEach(function (q) { const b = document.createElement('button'); b.type = 'button'; b.textContent = q.length > 40 ? q.slice(0, 38) + '…' : q; b.title = q; b.onclick = function () { ask(q); }; row.appendChild(b); });
+        const cta = inner.querySelector('.cta-row');
+        if (cta && cta.nextSibling) inner.insertBefore(box, cta.nextSibling); else inner.appendChild(box);
+      }
+    }
+    if (!hero) return;
+    let after = hero;
+    const put = function (node) { after.parentNode.insertBefore(node, after.nextSibling); after = node; };
+
+    // 2) How this helps you
+    const why = lines(c.vlWhy, 8).map(function (l) { const i = l.indexOf('|'); return i > 0 ? { t: l.slice(0, i).trim(), d: l.slice(i + 1).trim() } : { t: l, d: '' }; });
+    if (why.length) {
+      const s = document.createElement('section'); s.id = 'vl-why'; s.className = 'vl';
+      s.innerHTML = '<h2>' + E(c.vlWhyTitle || (tl() ? 'Paano ka matutulungan nito' : 'How this helps you')) + '</h2>' +
+        '<div class="vl-why">' + why.map(function (w, k) { return '<div class="vl-card"><b><i>' + (k + 1) + '</i><span>' + E(w.t) + '</span></b>' + (w.d ? '<p>' + E(w.d) + '</p>' : '') + '</div>'; }).join('') + '</div>';
+      put(s);
+    }
+    // 3) What's included
+    const inc = lines(c.vlInc, 20);
+    const sample = link(c.vlSampleUrl);
+    if (inc.length || sample) {
+      const s = document.createElement('section'); s.id = 'vl-inc'; s.className = 'vl';
+      s.innerHTML = (inc.length ? '<h2>' + E(c.vlIncTitle || (tl() ? 'Ano ang kasama' : "What's included")) + '</h2><ul class="vl-inc">' + inc.map(function (x) { return '<li>' + CHECK + '<span>' + E(x) + '</span></li>'; }).join('') + '</ul>' : '') +
+        '<div class="vl-btns">' + (sample ? '<a class="pri" href="' + E(sample) + '" target="_blank" rel="noopener">' + E(c.vlSampleLabel || (tl() ? 'Tingnan ang mga sample' : 'See samples')) + '</a>' : '') +
+        '<button type="button" class="' + (sample ? 'sec' : 'pri') + '" data-vl-chat>' + (tl() ? 'May tanong? I-chat mo kami' : 'Questions? Chat with us') + '</button></div>';
+      put(s);
+      s.querySelector('[data-vl-chat]').onclick = function () { if (typeof openChat === 'function') openChat(); };
+    }
+    // 4) product / price cards below the value (optional)
+    if (c.vlOffersBelow === '1' && shelf && !shelf.classList.contains('hidden') && (why.length || inc.length)) {
+      const s = document.createElement('section'); s.id = 'vl-offers'; s.className = 'vl vl-offers';
+      s.innerHTML = '<h2>' + E(c.vlOffersTitle || (tl() ? 'Piliin ang package mo' : 'Choose your package')) + '</h2>';
+      s.appendChild(shelf);
+      put(s);
+    }
+  }
+
+  /* ---------- admin tab ---------- */
+  function mountAdmin() {
+    if (document.getElementById('tab-valuepage')) return true;
+    const bar = document.querySelector('.admin-tab-btn[data-tab="minisite"]') || document.querySelector('.admin-tab-btn[data-tab="social"]');
+    const content = document.querySelector('.admin-content');
+    if (!bar || !content) return false;
+    const b = document.createElement('button'); b.className = 'admin-tab-btn'; b.setAttribute('data-tab', 'valuepage'); b.textContent = 'Value section';
+    b.onclick = function () { switchTab('valuepage'); fill(); };
+    bar.parentNode.insertBefore(b, bar.nextSibling);
+    const t = document.createElement('div'); t.id = 'tab-valuepage'; t.className = 'hidden';
+    t.innerHTML = '<div class="admin-section"><h3>Value section: show what you offer before the price</h3>' +
+      '<p style="font-size:13px;color:var(--text-soft);margin:0 0 12px;">Many visitors leave if they see the price before they understand the value. These parts show under the first screen of the bot link. Leave a box empty to hide that part.</p>' +
+      '<label style="display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer"><input type="checkbox" id="vl-a-qs" checked> Show the tap-to-ask questions on the first screen (from Bot settings > Quick questions)</label>' +
+      '<label class="admin-label" style="margin-top:16px">"How this helps you" title</label><input type="text" id="vl-a-whyt" class="admin-input" maxlength="90" placeholder="Paano ka matutulungan nito">' +
+      '<label class="admin-label">Benefits (one per line: Title | short description, up to 8)</label><textarea id="vl-a-why" rows="6" class="admin-input" placeholder="Kahit beginner | May templates, AI at click-to-edit. Hindi kailangang mag-code."></textarea>' +
+      '<label class="admin-label" style="margin-top:16px">"What\'s included" title</label><input type="text" id="vl-a-inct" class="admin-input" maxlength="90" placeholder="Ano ang kasama">' +
+      '<label class="admin-label">Inclusions (one per line, up to 20)</label><textarea id="vl-a-inc" rows="8" class="admin-input" placeholder="AI website at sales funnel generator&#10;Pahina AI 24/7 chatbot"></textarea>' +
+      '<label class="admin-label" style="margin-top:16px">Samples button text</label><input type="text" id="vl-a-sl" class="admin-input" maxlength="60" placeholder="Tingnan ang mga sample">' +
+      '<label class="admin-label">Samples link</label><input type="url" id="vl-a-su" class="admin-input" placeholder="https://...">' +
+      '<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-top:16px;cursor:pointer"><input type="checkbox" id="vl-a-below"> Show the product and price cards AFTER the value section (not on the first screen)</label>' +
+      '<label class="admin-label">Title above the product cards</label><input type="text" id="vl-a-ot" class="admin-input" maxlength="90" placeholder="Piliin ang package mo"></div>' +
+      '<div class="ms-adm-row"><button class="save-btn" id="vl-a-save">Save value section</button><button type="button" class="btn btn-accent" onclick="showStorefront()">See the customer page</button></div>';
+    content.appendChild(t);
+    document.getElementById('vl-a-save').onclick = function () { save(this); };
+    return true;
+  }
+  function fill() {
+    const c = cfg(); const set = function (id, v) { const el = document.getElementById(id); if (el) el.value = v || ''; };
+    set('vl-a-whyt', c.vlWhyTitle); set('vl-a-why', c.vlWhy); set('vl-a-inct', c.vlIncTitle); set('vl-a-inc', c.vlInc);
+    set('vl-a-sl', c.vlSampleLabel); set('vl-a-su', c.vlSampleUrl); set('vl-a-ot', c.vlOffersTitle);
+    document.getElementById('vl-a-qs').checked = c.vlHeroQs !== '0';
+    document.getElementById('vl-a-below').checked = c.vlOffersBelow === '1';
+  }
+  async function save(btn) {
+    await withSaving(btn, async function () {
+      const v = function (id) { return (document.getElementById(id).value || '').trim(); };
+      const pairs = {
+        vlHeroQs: document.getElementById('vl-a-qs').checked ? '1' : '0',
+        vlWhyTitle: v('vl-a-whyt'), vlWhy: lines(v('vl-a-why'), 8).map(function (l) { return l.slice(0, 300); }).join('\n'),
+        vlIncTitle: v('vl-a-inct'), vlInc: lines(v('vl-a-inc'), 20).map(function (l) { return l.slice(0, 200); }).join('\n'),
+        vlSampleLabel: v('vl-a-sl'), vlSampleUrl: link(v('vl-a-su')),
+        vlOffersBelow: document.getElementById('vl-a-below').checked ? '1' : '0', vlOffersTitle: v('vl-a-ot')
+      };
+      await upsertConfigs(pairs);
+      Object.keys(pairs).forEach(function (k) { window.configData[k] = pairs[k]; });
+      render();
+      showToast('Value section saved');
+    });
+  }
+
+  /* ---------- hooks: wrap applyConfig (nothing inside it is changed) ---------- */
+  function wrap() {
+    if (typeof window.applyConfig !== 'function') return false;
+    if (window.applyConfig._vl) return true;
+    const ap = window.applyConfig;
+    window.applyConfig = function () { const r = ap.apply(this, arguments); try { render(); } catch (e) { console.warn('value section', e); } return r; };
+    window.applyConfig._vl = true;
+    for (const k in ap) { if (k !== '_vl') window.applyConfig[k] = ap[k]; }
+    return true;
+  }
+  let tries = 0;
+  (function boot() {
+    const ok1 = wrap(), ok2 = mountAdmin();
+    if ((!ok1 || !ok2) && tries++ < 60) setTimeout(boot, 250);
+    else { try { if (window.configData) render(); } catch (e) {} }
+  })();
+})();
+</script>
+
 </body>
 
 </html>

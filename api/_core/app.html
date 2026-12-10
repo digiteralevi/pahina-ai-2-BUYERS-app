@@ -599,9 +599,7 @@ html.pahina-dark #pahina-bg{--pahina-ov:linear-gradient(rgba(7,10,22,.80),rgba(7
       <div class="msg bot" id="welcome-msg">Hi! How can I help you today?</div>
     </div>
     <div class="quick-actions">
-      <button onclick="sendQuickReply('How does this work?')">How it works</button>
-      <button onclick="sendQuickReply('What are your products and prices?')">Packages</button>
-      <button onclick="sendQuickReply('What are your FAQs?')">FAQ</button>
+      <span id="quick-qs" class="quick-qs"></span>
       <button onclick="showLeadForm()" class="chip-accent">Leave details</button>
       <a id="visit-shop" href="#" target="_blank" rel="noopener" class="chip-solid hidden">Visit shop</a>
     </div>
@@ -621,7 +619,7 @@ html.pahina-dark #pahina-bg{--pahina-ov:linear-gradient(rgba(7,10,22,.80),rgba(7
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
       </button>
     </div>
-    <div class="powered">Powered by Pahina AI</div>
+    <div class="powered"><span id="chat-privacy"></span>Powered by Pahina AI</div>
   </div>
 </div>
 
@@ -793,6 +791,8 @@ html.pahina-dark #pahina-bg{--pahina-ov:linear-gradient(rgba(7,10,22,.80),rgba(7
           <textarea id="bot-faqs" rows="6" class="admin-input" placeholder="Q: What are your hours?&#10;A: 8am to 8pm daily."></textarea>
           <label class="admin-label">Additional instructions</label>
           <textarea id="bot-instructions" rows="5" class="admin-input" placeholder="e.g. Offer a free consultation when a customer is unsure."></textarea>
+          <label class="admin-label">Quick questions <span style="font-weight:400;">(optional, one per line, up to 4. These are the tap-to-ask buttons in the chat. Leave blank for the defaults.)</span></label>
+          <textarea id="bot-quickqs" rows="4" class="admin-input" placeholder="Magkano?&#10;Paano ito gumagana?&#10;May demo ba?&#10;Para ba ito sa beginner?"></textarea>
         </div>
         <button onclick="saveBotSettings(this)" class="save-btn">Save bot settings</button>
       </div>
@@ -813,11 +813,14 @@ html.pahina-dark #pahina-bg{--pahina-ov:linear-gradient(rgba(7,10,22,.80),rgba(7
           <h3>Analytics dashboard</h3>
           <div class="an-bar"><div class="an-chips" role="tablist" aria-label="Date range"><button type="button" class="an-chip" data-an-range="7">Last 7 days</button><button type="button" class="an-chip" data-an-range="30">Last 30 days</button><button type="button" class="an-chip" data-an-range="90">Last 90 days</button></div><span class="an-status" id="an-status"></span></div>
           <div class="stats-grid">
+            <div class="stat-card"><div class="stat-value" id="stat-opened">0</div><div class="stat-label">Opened the bot</div><div class="an-all" id="an-all-opened"></div></div>
+            <div class="stat-card"><div class="stat-value" id="stat-chatted">0</div><div class="stat-label">Chatted</div><div class="an-all" id="an-all-chatted"></div></div>
+            <div class="stat-card"><div class="stat-value" id="stat-chat-rate">0%</div><div class="stat-label">Chat rate</div><div class="an-all" id="an-all-chat-rate"></div></div>
             <div class="stat-card"><div class="stat-value" id="stat-total-leads">0</div><div class="stat-label">Leads</div><div class="an-all" id="an-all-leads"></div></div>
-            <div class="stat-card"><div class="stat-value" id="stat-total-conversations">0</div><div class="stat-label">Conversations</div><div class="an-all" id="an-all-conv"></div></div>
-            <div class="stat-card"><div class="stat-value" id="stat-conversion-rate">0%</div><div class="stat-label">Conversion rate</div><div class="an-all" id="an-all-rate"></div></div>
-            <div class="stat-card"><div class="stat-value" id="stat-avg-messages">0</div><div class="stat-label">Avg messages / chat</div><div class="an-all" id="an-all-avg"></div></div>
+            <div class="stat-card"><div class="stat-value" id="stat-conversion-rate">0%</div><div class="stat-label">Lead rate</div><div class="an-all" id="an-all-rate"></div></div>
+            <div class="stat-card"><div class="stat-value" id="stat-avg-messages">0</div><div class="stat-label">Messages per chat</div><div class="an-all" id="an-all-avg"></div></div>
           </div>
+          <p class="an-help"><b>Opened the bot</b> counts everyone who opened the chat page, for example from your ad's ASK ME button. <b>Chatted</b> counts only those who sent at least one message. <b>Messages per chat</b> counts both the visitor's and the bot's messages.</p>
           <p class="an-note" id="an-note"></p>
           <div class="analytics-chart">
             <h4 id="an-act-title">Recent activity (last 7 days)</h4>
@@ -826,6 +829,12 @@ html.pahina-dark #pahina-bg{--pahina-ov:linear-gradient(rgba(7,10,22,.80),rgba(7
           <div class="analytics-chart" style="margin-top:20px;">
             <h4 id="an-peak-title">Peak hours</h4>
             <div id="peak-hours-chart"></div>
+          </div>
+          <div class="analytics-chart an-hist" style="margin-top:20px;">
+            <div class="an-hist-head"><h4>Chat history</h4><div class="an-chips" role="tablist" aria-label="Which visitors"><button type="button" class="an-chip on" data-hist="chats">Chatted only</button><button type="button" class="an-chip" data-hist="all">Everyone who opened</button></div></div>
+            <p class="an-help" id="an-hist-note"></p>
+            <div id="an-hist-list"></div>
+            <button type="button" class="an-more hidden" id="an-hist-more">Show more</button>
           </div>
         </div>
       </div>
@@ -1108,6 +1117,7 @@ function applyConfig() {
     ? `Hi! I'm ${c.botName} from ${c.brandName || 'our store'}. How can I help you today?`
     : 'Hi! How can I help you today?';
   $('footer-text').textContent = `© ${new Date().getFullYear()} ${c.brandName || ''}`.trim();
+  renderQuickQs();
   const shop = safeUrl(c.shopUrl);
   const visit = $('visit-shop');
   if (shop) { visit.href = shop; visit.classList.remove('hidden'); } else { visit.classList.add('hidden'); }
@@ -1134,11 +1144,87 @@ function toggleChat(forceOpen) {
   document.body.classList.toggle('chat-open', open);
   if (fab) fab.classList.toggle('hidden', open);
 }
+/* ---------- Chat History (Dec 10, 2026): where the visitor came from, their name, tap-to-ask questions ----------
+   Works on older databases too: if the Chat History SQL is not installed yet, the bot behaves exactly as before. */
+let visitorName = '', nameAsked = false, botReplies = 0;
+function cleanName(v) {
+  v = String(v || '');
+  if (/[{}%\[\]]/.test(v)) return '';   // an unfilled template like {{first_name}}
+  return v.replace(/[<>"`\r\n\t]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+}
+(function () {
+  const fromUrl = cleanName(urlParams.get('name') || urlParams.get('first_name') || '');
+  let saved = ''; try { saved = cleanName(localStorage.getItem('pai_vname')); } catch (e) {}
+  visitorName = fromUrl || saved;
+  if (fromUrl) { try { localStorage.setItem('pai_vname', fromUrl); } catch (e) {} }
+})();
+function detectSource() {
+  const s = String(urlParams.get('src') || urlParams.get('utm_source') || '').replace(/[<>"`]/g, '').trim();
+  if (s) return s.slice(0, 60);
+  const ua = navigator.userAgent || '';
+  if (/Instagram/i.test(ua)) return 'Instagram';
+  if (/FBAN|FBAV|FB_IAB|FBIOS|Messenger/i.test(ua)) return 'Messenger / Facebook';
+  let r = ''; try { r = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, '') : ''; } catch (e) {}
+  if (/botcake/i.test(r)) return 'Messenger (Botcake)';
+  if (/facebook|messenger|fb\.com/i.test(r)) return 'Messenger / Facebook';
+  if (/instagram/i.test(r)) return 'Instagram';
+  if (r && r !== location.hostname) return r.slice(0, 60);
+  return 'Direct link';
+}
 async function startConversation() {
   try {
-    const { data, error } = await sb.rpc('start_conversation', { p_bot: currentBotId });
-    if (!error && data) currentConversationId = data;
+    let r = await sb.rpc('start_conversation', { p_bot: currentBotId, p_source: detectSource(), p_name: visitorName || null });
+    if (r.error) r = await sb.rpc('start_conversation', { p_bot: currentBotId });   // database without the Chat History upgrade
+    if (!r.error && r.data) currentConversationId = r.data;
   } catch (err) { console.error(err); }
+}
+function quickQs() {
+  const c = window.configData || {}, tl = c.lang === 'tl';
+  const own = String(c.quickQs || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 4);
+  if (own.length) return own;
+  return tl ? ['Magkano?', 'Paano ito gumagana?', 'May demo ba?', 'Para ba ito sa beginner?']
+            : ['How much is it?', 'How does it work?', 'Is there a demo?', 'Is this for beginners?'];
+}
+function renderQuickQs() {
+  const box = $('quick-qs'); if (!box) return;
+  box.textContent = '';
+  quickQs().forEach(function (q) {
+    const b = document.createElement('button'); b.type = 'button';
+    b.textContent = q.length > 40 ? q.slice(0, 38) + '\u2026' : q; b.title = q;
+    b.onclick = function () { sendQuickReply(q.slice(0, 300)); };
+    box.appendChild(b);
+  });
+  const pv = $('chat-privacy');
+  if (pv) pv.textContent = (window.configData || {}).lang === 'tl'
+    ? 'Maaaring i-save ang usapan para matulungan ka namin.'
+    : 'Chats may be saved so we can help you better.';
+}
+// After the bot's first answer, ask for the visitor's first name once (optional, can be skipped)
+function maybeAskName() {
+  if (visitorName || nameAsked || !currentConversationId) return;
+  nameAsked = true;
+  const tl = (window.configData || {}).lang === 'tl';
+  const card = document.createElement('div'); card.className = 'msg bot name-ask';
+  const p = document.createElement('div');
+  p.textContent = tl ? 'Para mas maasikaso ka namin, ano\'ng pangalan mo? (optional)' : 'So we can help you better, may I know your first name? (optional)';
+  const row = document.createElement('div'); row.className = 'name-row';
+  const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 60; inp.className = 'name-input';
+  inp.placeholder = tl ? 'Pangalan' : 'First name'; inp.autocomplete = 'given-name'; inp.setAttribute('aria-label', inp.placeholder);
+  const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'name-ok'; ok.textContent = 'OK';
+  const skip = document.createElement('button'); skip.type = 'button'; skip.className = 'name-skip'; skip.textContent = tl ? 'Laktawan' : 'Skip';
+  const done = async function () {
+    const v = cleanName(inp.value); if (!v) { inp.focus(); return; }
+    visitorName = v; try { localStorage.setItem('pai_vname', v); } catch (e) {}
+    card.remove();
+    appendMsg(v, 'user');
+    appendMsg(tl ? ('Salamat, ' + v + '! Ano pa ang gusto mong malaman?') : ('Thanks, ' + v + '! What else would you like to know?'), 'bot');
+    try { await sb.rpc('set_visitor_name', { p_conversation: currentConversationId, p_name: v }); } catch (e) {}
+  };
+  ok.onclick = done;
+  inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); done(); } };
+  skip.onclick = function () { card.remove(); };
+  row.append(inp, ok, skip); card.append(p, row);
+  const body = $('chat-body'); body.appendChild(card); body.scrollTop = body.scrollHeight;
 }
 function appendMsg(text, sender) {
   const body = $('chat-body');
@@ -1170,7 +1256,7 @@ async function sendMessage() {
   thinking.innerHTML = '<span></span><span></span><span></span>';
   try {
     const { data, error } = await sb.functions.invoke('chat', {
-      body: { messages: chatHistory.slice(-12), conversation_id: currentConversationId, bot_id: currentBotId }
+      body: { messages: chatHistory.slice(-12), conversation_id: currentConversationId, bot_id: currentBotId, visitor_name: visitorName || undefined }
     });
     if (thinking.parentNode) thinking.remove();
     if (error || !data || !data.reply) {
@@ -1178,6 +1264,7 @@ async function sendMessage() {
     } else {
       appendMsg(data.reply, 'bot');
       chatHistory.push({ role: 'model', text: data.reply });
+      if (++botReplies === 1) setTimeout(maybeAskName, 900);
     }
   } catch (e) {
     if (thinking.parentNode) thinking.remove();
@@ -1196,6 +1283,7 @@ async function submitLead() {
   try {
     must(await sb.rpc('submit_lead', { p_name: name, p_email: email, p_phone: phone, p_conversation: currentConversationId, p_bot: currentBotId }));
     hideLeadForm();
+    if (!visitorName) { visitorName = cleanName(name); try { localStorage.setItem('pai_vname', visitorName); } catch (e) {} }
     appendMsg(`Thanks ${name}! We'll contact you at ${email} soon.`, 'bot');
     $('lead-name').value = ''; $('lead-email').value = ''; $('lead-phone').value = '';
   } catch (err) { showToast('Error: ' + err.message, true); }
@@ -1279,7 +1367,7 @@ async function loadConfig() {
   setVal('cfg-shopUrl', c.shopUrl);
   setVal('cfg-palette', PALETTES.some(p => p.id === c.themePalette) ? c.themePalette : 'royal');
   setVal('cfg-themeMode', c.themeMode === 'light' || c.themeMode === 'dark' ? c.themeMode : 'auto');
-  setVal('bot-personality', c.botPersonality || 'friendly'); setVal('bot-faqs', c.faqs); setVal('bot-instructions', c.botExtra);
+  setVal('bot-personality', c.botPersonality || 'friendly'); setVal('bot-faqs', c.faqs); setVal('bot-instructions', c.botExtra); setVal('bot-quickqs', c.quickQs);
   setVal('pay-instructions', c.payInstructions);
   try {
     JSON.parse(c.payMethods || '[]').forEach(m => {
@@ -1455,7 +1543,8 @@ async function saveSocial(btn) {
 }
 async function saveBotSettings(btn) {
   await withSaving(btn, async () => {
-    await upsertConfigs({ botPersonality: $('bot-personality').value, faqs: $('bot-faqs').value, botExtra: $('bot-instructions').value });
+    await upsertConfigs({ botPersonality: $('bot-personality').value, faqs: $('bot-faqs').value, botExtra: $('bot-instructions').value, quickQs: $('bot-quickqs').value.split('\n').map(function (x) { return x.trim().slice(0, 120); }).filter(Boolean).slice(0, 4).join('\n') });
+    window.configData.quickQs = $('bot-quickqs').value; renderQuickQs();
     showToast('Bot settings saved');
   });
 }
@@ -1768,54 +1857,62 @@ async function loadAnalytics() {
       anFetchAll('leads', 'created_at', 'created_at', sinceIso),
       anFetchAll('conversations', 'started_at,messages_count,lead_captured', 'started_at', sinceIso),
       anCount('leads'), anCount('conversations'), anCount('conversations', function (q) { return q.eq('lead_captured', true); }),
-      anFirst('leads', 'created_at'), anFirst('conversations', 'started_at')
+      anFirst('leads', 'created_at'), anFirst('conversations', 'started_at'),
+      anCount('conversations', function (q) { return q.gt('messages_count', 0); })
     ]);
     if (token !== anToken) return;
     const leads = res[0].rows, conv = res[1].rows, capped = res[0].capped || res[1].capped;
     const allLeads = res[2], allConv = res[3], allCaptured = res[4];
     const firsts = [res[5], res[6]].filter(Boolean), firstMs = firsts.length ? Math.min.apply(null, firsts) : null;
     const captured = conv.filter(function (c) { return c.lead_captured; }).length;
+    const chats = conv.filter(function (c) { return (c.messages_count || 0) > 0; }), allChats = res[7];
+    const pct = function (a, b) { return (b ? Math.round(a / b * 100) : 0) + '%'; };
+    $('stat-opened').textContent = conv.length.toLocaleString();
+    $('stat-chatted').textContent = chats.length.toLocaleString();
+    $('stat-chat-rate').textContent = pct(chats.length, conv.length);
     $('stat-total-leads').textContent = leads.length.toLocaleString();
-    $('stat-total-conversations').textContent = conv.length.toLocaleString();
-    $('stat-conversion-rate').textContent = (conv.length ? Math.round(captured / conv.length * 100) : 0) + '%';
-    $('stat-avg-messages').textContent = conv.length ? Math.round(conv.reduce(function (s, c) { return s + (c.messages_count || 0); }, 0) / conv.length) : 0;
+    $('stat-conversion-rate').textContent = pct(captured, conv.length);
+    $('stat-avg-messages').textContent = chats.length ? Math.round(chats.reduce(function (s, c) { return s + (c.messages_count || 0); }, 0) / chats.length) : 0;
     const allLine = function (id, v) { const el = $(id); if (el) el.textContent = 'All time: ' + v; };
-    allLine('an-all-leads', allLeads.toLocaleString()); allLine('an-all-conv', allConv.toLocaleString());
-    allLine('an-all-rate', (allConv ? Math.round(allCaptured / allConv * 100) : 0) + '%');
+    allLine('an-all-opened', allConv.toLocaleString()); allLine('an-all-chatted', allChats.toLocaleString());
+    allLine('an-all-chat-rate', pct(allChats, allConv));
+    allLine('an-all-leads', allLeads.toLocaleString());
+    allLine('an-all-rate', pct(allCaptured, allConv));
     // Activity: by day for 7 and 30 days, by week for 90 days. Starts on the bot's first day if it is newer than the range.
     let chartStart = startMs, note = '';
     if (firstMs && firstMs > startMs) { chartStart = anDayStart(anDayKey(firstMs)); note = 'Data starts on ' + anLabel(chartStart, { month: 'long', day: 'numeric', year: 'numeric' }) + ', the first day this bot had activity.'; }
     if (!firstMs) note = 'No activity yet. Numbers appear after the first chat or lead.';
-    const perDay = {};
-    leads.forEach(function (l) { if (l.created_at) { const k = anDayKey(Date.parse(l.created_at)); perDay[k] = (perDay[k] || 0) + 1; } });
-    conv.forEach(function (c) { if (c.started_at) { const k = anDayKey(Date.parse(c.started_at)); perDay[k] = (perDay[k] || 0) + 1; } });
+    const perDay = {}, chatDay = {}, leadDay = {};
+    leads.forEach(function (l) { if (l.created_at) { const k = anDayKey(Date.parse(l.created_at)); leadDay[k] = (leadDay[k] || 0) + 1; } });
+    conv.forEach(function (c) { if (c.started_at) { const k = anDayKey(Date.parse(c.started_at)); perDay[k] = (perDay[k] || 0) + 1; if ((c.messages_count || 0) > 0) chatDay[k] = (chatDay[k] || 0) + 1; } });
     const buckets = [], endMs = anDayStart(todayKey);
     if (n === 90) {
       for (let b = endMs - 12 * 7 * 86400000 - 6 * 86400000; b <= endMs; b += 7 * 86400000) {
         if (b + 6 * 86400000 < chartStart) continue;
-        let v = 0; for (let d = 0; d < 7; d++) v += perDay[anDayKey(b + d * 86400000)] || 0;
+        let v = 0, ch = 0, ld = 0; for (let d = 0; d < 7; d++) { const k = anDayKey(b + d * 86400000); v += perDay[k] || 0; ch += chatDay[k] || 0; ld += leadDay[k] || 0; }
         const from = Math.max(b, chartStart), to = Math.min(b + 6 * 86400000, endMs);
-        buckets.push({ label: anLabel(from, { month: 'short', day: 'numeric' }) + ' to ' + anLabel(to, { month: 'short', day: 'numeric' }), n: v });
+        buckets.push({ label: anLabel(from, { month: 'short', day: 'numeric' }) + ' to ' + anLabel(to, { month: 'short', day: 'numeric' }), n: v, c: ch, l: ld });
       }
     } else {
-      for (let d = chartStart; d <= endMs; d += 86400000) buckets.push({ label: anLabel(d, { weekday: 'short', month: 'short', day: 'numeric' }), n: perDay[anDayKey(d)] || 0 });
+      for (let d = chartStart; d <= endMs; d += 86400000) { const k = anDayKey(d); buckets.push({ label: anLabel(d, { weekday: 'short', month: 'short', day: 'numeric' }), n: perDay[k] || 0, c: chatDay[k] || 0, l: leadDay[k] || 0 }); }
     }
     const max = Math.max.apply(null, buckets.map(function (x) { return x.n; }).concat(1));
     const ac = $('activity-chart'); ac.textContent = '';
-    buckets.slice().reverse().forEach(function (x) { ac.appendChild(barRow(x.label, x.n + (x.n === 1 ? ' interaction' : ' interactions'), x.n / max * 100, false)); });
+    buckets.slice().reverse().forEach(function (x) { ac.appendChild(barRow(x.label, x.n + ' opened \u00b7 ' + x.c + ' chatted' + (x.l ? ' \u00b7 ' + x.l + (x.l === 1 ? ' lead' : ' leads') : ''), x.n / max * 100, false)); });
     const at = $('an-act-title'); if (at) at.textContent = 'Activity (last ' + n + ' days' + (n === 90 ? ', by week' : ', newest first') + ')';
-    const hours = Array(24).fill(0);
-    conv.forEach(function (c) { if (c.started_at) hours[new Date(Date.parse(c.started_at) + AN_TZ_MS).getUTCHours()]++; });
+    const hours = Array(24).fill(0), peakSrc = chats.length ? chats : conv, peakWord = chats.length ? ['chat', 'chats'] : ['open', 'opens'];
+    peakSrc.forEach(function (c) { if (c.started_at) hours[new Date(Date.parse(c.started_at) + AN_TZ_MS).getUTCHours()]++; });
     const hmax = Math.max.apply(null, hours.concat(1));
     const ph = $('peak-hours-chart'); ph.textContent = '';
     const top = hours.map(function (v, h) { return [h, v]; }).filter(function (x) { return x[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5);
     if (!top.length) { const p = document.createElement('p'); p.style.cssText = 'color:var(--text-faint);font-size:13px;margin:0'; p.textContent = 'No chats in this range yet.'; ph.appendChild(p); }
     const hl = function (h) { return (h % 12 || 12) + (h < 12 ? ' AM' : ' PM'); };
-    top.forEach(function (x) { ph.appendChild(barRow(hl(x[0]) + ' to ' + hl((x[0] + 1) % 24), x[1] + (x[1] === 1 ? ' chat' : ' chats'), x[1] / hmax * 100, true)); });
-    const pt = $('an-peak-title'); if (pt) pt.textContent = 'Peak hours (last ' + n + ' days)';
+    top.forEach(function (x) { ph.appendChild(barRow(hl(x[0]) + ' to ' + hl((x[0] + 1) % 24), x[1] + ' ' + peakWord[x[1] === 1 ? 0 : 1], x[1] / hmax * 100, true)); });
+    const pt = $('an-peak-title'); if (pt) pt.textContent = 'Peak hours (last ' + n + ' days, ' + peakWord[1] + ')';
     const ne = $('an-note');
     if (ne) ne.textContent = [note, 'Dates and hours are in Philippine time.', capped ? 'This range has a lot of activity, so only the first ' + (AN_PAGE * AN_MAX_PAGES).toLocaleString() + ' rows per list are shown in the charts.' : ''].filter(Boolean).join(' ');
     if (st) st.textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    anSince = sinceIso; loadHistory();
   } catch (err) {
     console.error('Analytics error:', err);
     if (token !== anToken) return;
@@ -1823,6 +1920,91 @@ async function loadAnalytics() {
     const ne = $('an-note'); if (ne) ne.textContent = 'Could not load the analytics right now. This is a connection problem, not zero activity. Please open the tab again.';
   }
 }
+
+/* Chat history (Dec 10, 2026): one row per visitor who opened the bot, newest first. Tap a row to read the full
+   conversation. Names, sources and transcripts need the Chat History SQL + the updated chat function; older chats
+   only have the message count, and the page says so. */
+let anSince = '', histMode = 'chats', histRows = [], histShown = 0, histToken = 0;
+const HIST_PAGE = 30, HIST_MAX = 500;
+function histQuery(cols) {
+  let q = sb.from('conversations').select(cols).eq('bot_id', currentBotId).gte('started_at', anSince).order('started_at', { ascending: false }).limit(HIST_MAX);
+  if (histMode === 'chats') q = q.gt('messages_count', 0);
+  return q;
+}
+async function loadHistory() {
+  const token = ++histToken, list = $('an-hist-list'), note = $('an-hist-note'), more = $('an-hist-more');
+  if (!list || !anSince) return;
+  list.textContent = ''; note.textContent = 'Loading…'; more.classList.add('hidden');
+  let upgraded = true, r;
+  try {
+    r = await histQuery('id,started_at,messages_count,lead_captured,visitor_name,source,last_message_at');
+    if (r.error) { upgraded = false; r = await histQuery('id,started_at,messages_count,lead_captured'); }
+  } catch (e) { r = { error: e }; }
+  if (token !== histToken) return;
+  if (r.error) { note.textContent = 'Could not load the chat history right now. This is a connection problem, not zero activity. Please open the tab again.'; return; }
+  histRows = r.data || []; histShown = 0;
+  const parts = [];
+  if (!upgraded) parts.push('To see names, where visitors came from and the full conversations, run the Chat History upgrade SQL and redeploy the chat function (see the guide).');
+  if (!histRows.length) parts.push(histMode === 'chats' ? 'No one has sent a message in this range yet.' : 'No one opened the bot in this range yet.');
+  else parts.push('Newest first. Tap a row to read the conversation.' + (histRows.length >= HIST_MAX ? ' Showing the latest ' + HIST_MAX + '.' : ''));
+  note.textContent = parts.join(' ');
+  histMore();
+}
+function histMore() {
+  const list = $('an-hist-list'), more = $('an-hist-more');
+  histRows.slice(histShown, histShown + HIST_PAGE).forEach(function (c) { list.appendChild(histRow(c)); });
+  histShown = Math.min(histRows.length, histShown + HIST_PAGE);
+  more.classList.toggle('hidden', histShown >= histRows.length);
+}
+function anTime(iso) { return new Date(Date.parse(iso) + AN_TZ_MS).toLocaleTimeString('en-US', { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' }); }
+function histRow(c) {
+  const wrap = document.createElement('div'); wrap.className = 'an-conv';
+  const head = document.createElement('button'); head.type = 'button'; head.className = 'an-conv-head'; head.setAttribute('aria-expanded', 'false');
+  const who = document.createElement('span'); who.className = 'an-conv-who';
+  const nm = document.createElement('b'); nm.textContent = c.visitor_name || 'Visitor';
+  const meta = document.createElement('small');
+  meta.textContent = [anLabel(Date.parse(c.started_at), { month: 'short', day: 'numeric' }) + ', ' + anTime(c.started_at), c.source || ''].filter(Boolean).join(' · ');
+  who.append(nm, meta);
+  const tags = document.createElement('span'); tags.className = 'an-conv-tags';
+  const n = c.messages_count || 0;
+  const t1 = document.createElement('span'); t1.className = 'an-tag' + (n ? ' on' : ''); t1.textContent = n ? n + (n === 1 ? ' message' : ' messages') : 'Opened only';
+  tags.appendChild(t1);
+  if (c.lead_captured) { const t2 = document.createElement('span'); t2.className = 'an-tag lead'; t2.textContent = 'Lead'; tags.appendChild(t2); }
+  head.append(who, tags);
+  const body = document.createElement('div'); body.className = 'an-conv-body hidden';
+  head.onclick = function () {
+    const open = body.classList.contains('hidden');
+    body.classList.toggle('hidden', !open); head.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open && !body.dataset.loaded) loadTranscript(c, body);
+  };
+  wrap.append(head, body);
+  return wrap;
+}
+async function loadTranscript(c, box) {
+  box.dataset.loaded = '1'; box.textContent = 'Loading…';
+  if (!((c.messages_count || 0) > 0)) { box.textContent = 'This visitor opened the bot but did not send a message.'; return; }
+  let r;
+  try { r = await sb.from('messages').select('id,role,body,created_at').eq('conversation_id', c.id).order('created_at', { ascending: true }).order('id', { ascending: true }).limit(500); }
+  catch (e) { r = { error: e }; }
+  box.textContent = '';
+  if (r.error) { box.dataset.loaded = ''; box.textContent = 'The full conversation is not available yet. Run the Chat History upgrade SQL and redeploy the chat function so new conversations are saved.'; return; }
+  const rows = r.data || [];
+  if (!rows.length) { box.textContent = 'This chat happened before conversations were saved (the Dec 10, 2026 upgrade), so only the message count is available.'; return; }
+  rows.forEach(function (m) {
+    const d = document.createElement('div'); d.className = 'an-msg ' + (m.role === 'bot' ? 'bot' : 'user');
+    const s2 = document.createElement('small'); s2.textContent = (m.role === 'bot' ? 'Bot' : (c.visitor_name || 'Visitor')) + ' · ' + anTime(m.created_at);
+    const t = document.createElement('div'); t.textContent = m.body;
+    d.append(s2, t); box.appendChild(d);
+  });
+}
+document.addEventListener('click', function (e) {
+  const t = e.target;
+  if (t && t.id === 'an-hist-more') { histMore(); return; }
+  const b = t && t.closest && t.closest('[data-hist]'); if (!b) return;
+  histMode = b.getAttribute('data-hist') === 'all' ? 'all' : 'chats';
+  document.querySelectorAll('[data-hist]').forEach(function (x) { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); });
+  loadHistory();
+});
 </script>
 <script>/* keep the Pahina Connect link on the Setup Wizard button */
 document.querySelectorAll('a[href="setup.html"]').forEach(function (a) { a.href = 'setup.html' + cQ('?'); });
@@ -1836,6 +2018,33 @@ document.querySelectorAll('a[href="setup.html"]').forEach(function (a) { a.href 
 .an-status{font-size:12px;color:var(--text-faint)}
 .an-all{font-size:11.5px;color:var(--text-faint);margin-top:4px;min-height:14px}
 .an-note{font-size:12.5px;color:var(--text-faint);line-height:1.55;margin:10px 0 0}
+.an-help{font-size:12.5px;color:var(--text-faint);line-height:1.55;margin:-12px 0 18px}
+.an-hist .an-help{margin:2px 0 12px}
+.an-hist-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.an-hist-head h4{margin:0}
+.an-conv{border:1px solid var(--line,rgba(0,0,0,.1));border-radius:14px;margin-bottom:8px;overflow:hidden;background:color-mix(in srgb,var(--surface,#fff) 70%,transparent)}
+.an-conv-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:transparent;border:0;color:var(--text);text-align:left;cursor:pointer;font:inherit}
+.an-conv-head:hover{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.an-conv-who{display:flex;flex-direction:column;min-width:0}
+.an-conv-who b{font-size:14px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.an-conv-who small{font-size:12px;color:var(--text-faint)}
+.an-conv-tags{display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}
+.an-tag{font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:999px;background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--text-soft)}
+.an-tag.on{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent)}
+.an-tag.lead{background:rgba(46,158,107,.16);color:#2e9e6b}
+.an-conv-body{padding:4px 14px 14px;display:flex;flex-direction:column;gap:8px;font-size:13.5px;color:var(--text-soft)}
+.an-msg{max-width:88%;padding:9px 12px;border-radius:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word;color:var(--text)}
+.an-msg small{display:block;font-size:11px;color:var(--text-faint);margin-bottom:3px}
+.an-msg.user{align-self:flex-end;background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.an-msg.bot{align-self:flex-start;background:color-mix(in srgb,var(--text) 6%,transparent)}
+.an-more{margin-top:6px;padding:9px 16px;border-radius:999px;border:1px solid var(--line,rgba(0,0,0,.12));background:transparent;color:var(--text);font:600 13px/1 var(--sans,inherit);cursor:pointer}
+.quick-qs{display:contents}
+.powered #chat-privacy{display:block;margin:0 14px 2px;line-height:1.4}
+.msg.name-ask .name-row{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.msg.name-ask .name-input{flex:1 1 120px;min-width:0;padding:9px 11px;border-radius:11px;border:1px solid color-mix(in srgb,var(--text) 22%,transparent);background:var(--surface,#fff);color:var(--text);font:inherit;font-size:16px}
+.msg.name-ask button{padding:9px 13px;border-radius:11px;border:1px solid transparent;font:600 13px/1 var(--sans,inherit);cursor:pointer}
+.msg.name-ask .name-ok{background:var(--accent);color:var(--on-accent,#fff)}
+.msg.name-ask .name-skip{background:transparent;color:var(--text-soft);border-color:color-mix(in srgb,var(--text) 18%,transparent)}
 </style>
 <style id="ms-css">
 /* ===== Mini site (Nov 24, 2026): shown only when a bot has Mini site settings ===== */
